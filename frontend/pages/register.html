@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DONE — Create Account</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+  <div class="auth-page" style="padding: 40px 24px;">
+    <div class="auth-card" style="max-width:520px;">
+      <h1>Create Account</h1>
+      <p class="subtitle">Join DONE — it's free forever ✨</p>
+
+      <form id="regForm" novalidate style="display:flex;flex-direction:column;gap:14px;">
+
+        <!-- Full Name -->
+        <div class="input-group">
+          <label for="full_name">Full Name</label>
+          <input type="text" id="full_name" placeholder="Ada Lovelace" />
+          <div class="error-msg" id="err-full_name"></div>
+        </div>
+
+        <div class="register-grid">
+          <!-- Email -->
+          <div class="input-group">
+            <label for="email">Gmail Address</label>
+            <input type="email" id="email" placeholder="you@gmail.com" />
+            <div class="error-msg" id="err-email"></div>
+          </div>
+
+          <!-- Phone -->
+          <div class="input-group">
+            <label for="phone">Phone Number</label>
+            <input type="text" id="phone" placeholder="9876543210" maxlength="10" />
+            <div class="error-msg" id="err-phone"></div>
+          </div>
+        </div>
+
+        <div class="register-grid">
+          <!-- Age -->
+          <div class="input-group">
+            <label for="age">Age</label>
+            <input type="number" id="age" placeholder="21" min="1" max="200" />
+            <div class="error-msg" id="err-age"></div>
+          </div>
+
+          <!-- Gender -->
+          <div class="input-group">
+            <label for="gender">Gender</label>
+            <select id="gender">
+              <option value="">Select…</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+              <option value="non-binary">Non-binary</option>
+              <option value="prefer-not-to-say">Prefer not to say</option>
+            </select>
+            <div class="error-msg" id="err-gender"></div>
+          </div>
+        </div>
+
+        <!-- Username -->
+        <div class="input-group">
+          <label for="username">Username</label>
+          <div class="username-row">
+            <input type="text" id="username" placeholder="auto_suggested" />
+            <button type="button" class="regen-btn" id="regenBtn" title="Generate new username">🔄</button>
+          </div>
+          <div class="error-msg" id="err-username"></div>
+        </div>
+
+        <!-- Password -->
+        <div class="input-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" placeholder="Min. 6 characters" autocomplete="new-password" />
+          <div class="password-strength" id="strengthBars">
+            <div class="strength-bar" id="sb1"></div>
+            <div class="strength-bar" id="sb2"></div>
+            <div class="strength-bar" id="sb3"></div>
+            <div class="strength-bar" id="sb4"></div>
+          </div>
+          <div class="error-msg" id="err-password"></div>
+        </div>
+
+        <!-- Global error -->
+        <div class="error-msg" id="err-global" style="font-size:0.87rem;"></div>
+
+        <button type="submit" class="btn btn-primary btn-lg" id="regBtn" style="width:100%; margin-top:4px;">
+          Create Account
+        </button>
+      </form>
+
+      <div class="auth-link" style="margin-top: 20px;">
+        Already have an account? <a id="goLogin">Sign in →</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/api.js"></script>
+  <script>
+    if (localStorage.getItem("token")) window.location.href = "home.html";
+
+    document.getElementById("goLogin").addEventListener("click", () => {
+      window.location.href = "../index.html";
+    });
+
+    // ── Real-time validators ────────────────────────────
+    function setErr(id, msg) {
+      const el = document.getElementById(`err-${id}`);
+      if (el) el.textContent = msg || "";
+    }
+
+    document.getElementById("full_name").addEventListener("input", (e) => {
+      const v = e.target.value;
+      if (v && !/^[A-Za-z ]+$/.test(v)) {
+        setErr("full_name", "Full name can only contain letters and spaces.");
+      } else {
+        setErr("full_name", "");
+      }
+      // Auto-suggest username when name changes
+      suggestUsername(v);
+    });
+
+    document.getElementById("email").addEventListener("blur", async (e) => {
+      const v = e.target.value.trim().toLowerCase();
+      if (!v) return;
+      if (!/^[a-zA-Z0-9]+@gmail\.com$/.test(v)) {
+        setErr("email", "Only Gmail addresses accepted (e.g., name@gmail.com).");
+        return;
+      }
+      const { data } = await api.post("/auth/check-unique", { field: "email", value: v });
+      setErr("email", data.taken ? "This email is already registered." : "");
+    });
+
+    document.getElementById("phone").addEventListener("input", (e) => {
+      e.target.value = e.target.value.replace(/\D/g, "").slice(0, 10);
+    });
+    document.getElementById("phone").addEventListener("blur", async (e) => {
+      const v = e.target.value;
+      if (v.length !== 10) { setErr("phone", "Phone number must be exactly 10 digits."); return; }
+      const { data } = await api.post("/auth/check-unique", { field: "phone", value: v });
+      setErr("phone", data.taken ? "This phone number is already in use." : "");
+    });
+
+    document.getElementById("age").addEventListener("input", (e) => {
+      const v = parseInt(e.target.value);
+      if (!isNaN(v)) {
+        if (v < 14) setErr("age", "Kid, grow up first! 🚫");
+        else if (v > 150) setErr("age", "You're dead meat — don't enter my app! 💀");
+        else setErr("age", "");
+      }
+    });
+
+    document.getElementById("username").addEventListener("blur", async (e) => {
+      const v = e.target.value.trim().toLowerCase();
+      if (!v || v.length < 3) return;
+      const { data } = await api.post("/auth/check-unique", { field: "username", value: v });
+      setErr("username", data.taken ? "This username is already taken." : "");
+    });
+
+    // ── Password strength ───────────────────────────────
+    document.getElementById("password").addEventListener("input", (e) => {
+      const v = e.target.value;
+      let strength = 0;
+      if (v.length >= 8) strength++;
+      if (/[A-Z]/.test(v)) strength++;
+      if (/[0-9]/.test(v)) strength++;
+      if (/[^A-Za-z0-9]/.test(v)) strength++;
+      ["sb1","sb2","sb3","sb4"].forEach((id, i) => {
+        const bar = document.getElementById(id);
+        bar.className = "strength-bar";
+        if (i < strength) {
+          if (strength <= 1) bar.classList.add("weak");
+          else if (strength <= 2) bar.classList.add("medium");
+          else bar.classList.add("strong");
+        }
+      });
+    });
+
+    // ── Username suggestion ─────────────────────────────
+    let suggestTimer;
+    async function suggestUsername(name) {
+      clearTimeout(suggestTimer);
+      suggestTimer = setTimeout(async () => {
+        if (!name || name.trim().length < 2) return;
+        const { ok, data } = await api.post("/auth/suggest-username", { full_name: name });
+        if (ok && data.username) {
+          const uField = document.getElementById("username");
+          if (!uField.dataset.userEdited) uField.value = data.username;
+        }
+      }, 500);
+    }
+
+    document.getElementById("username").addEventListener("input", (e) => {
+      e.target.dataset.userEdited = "true";
+    });
+
+    document.getElementById("regenBtn").addEventListener("click", async () => {
+      const name = document.getElementById("full_name").value;
+      const { ok, data } = await api.post("/auth/suggest-username", { full_name: name || "user" });
+      if (ok) {
+        document.getElementById("username").value = data.username;
+        document.getElementById("username").dataset.userEdited = "";
+      }
+    });
+
+    // ── Submit ──────────────────────────────────────────
+    document.getElementById("regForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const payload = {
+        full_name: document.getElementById("full_name").value.trim(),
+        email:     document.getElementById("email").value.trim().toLowerCase(),
+        phone:     document.getElementById("phone").value.trim(),
+        age:       parseInt(document.getElementById("age").value),
+        gender:    document.getElementById("gender").value,
+        username:  document.getElementById("username").value.trim().toLowerCase(),
+        password:  document.getElementById("password").value,
+      };
+
+      const btn = document.getElementById("regBtn");
+      btn.disabled = true;
+      btn.innerHTML = '<span class="loader"></span> Creating account…';
+
+      setErr("global", "");
+
+      const { ok, status, data } = await api.post("/auth/register", payload);
+      btn.disabled = false;
+      btn.innerHTML = "Create Account";
+
+      if (!ok) {
+        if (data.errors) {
+          Object.entries(data.errors).forEach(([k, v]) => setErr(k, v));
+          setErr("global", "Please fix the errors above.");
+        } else {
+          setErr("global", data.error || "Registration failed.");
+        }
+        return;
+      }
+
+      saveAuth(data.token, { username: data.username, full_name: data.full_name });
+      showToast("Account created! Welcome to DONE 🎉", "success");
+      setTimeout(() => window.location.href = "home.html", 700);
+    });
+  </script>
+</body>
+</html>

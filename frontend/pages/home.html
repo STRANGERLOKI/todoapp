@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DONE — My Cards</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+
+<!-- ── Topbar ─────────────────────────────────────────── -->
+<header class="topbar">
+  <div class="topbar-logo">DONE<span>·app</span></div>
+
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="searchInput" placeholder="Search cards…" autocomplete="off" />
+  </div>
+
+  <div id="userArea" style="display:flex;align-items:center;gap:10px;">
+    <div class="avatar" id="avatarBtn" title="Profile"></div>
+    <button class="btn btn-ghost btn-sm" id="logoutBtn">Sign out</button>
+  </div>
+</header>
+
+<!-- ── Tabs ───────────────────────────────────────────── -->
+<nav class="tabs" id="tabs">
+  <button class="tab-btn active" data-tab="all">📋 All Cards</button>
+  <button class="tab-btn" data-tab="pinned">📌 Pinned</button>
+  <button class="tab-btn" data-tab="starred">⭐ Highlights</button>
+</nav>
+
+<!-- ── Main Content ───────────────────────────────────── -->
+<main class="page-content" id="mainContent">
+  <div class="section-header">
+    <div class="section-title">
+      <span id="tabLabel">All Cards</span>
+      <span class="count" id="cardCount">0</span>
+    </div>
+  </div>
+  <div class="cards-grid" id="cardsGrid"></div>
+  <div id="emptyState" class="empty-state" style="display:none;">
+    <div class="icon">📝</div>
+    <h3>No cards yet</h3>
+    <p>Hit the <strong>+</strong> button to create your first card.</p>
+  </div>
+</main>
+
+<!-- ── FAB ────────────────────────────────────────────── -->
+<button class="fab" id="fabBtn" title="New Card">+</button>
+<div class="fab-panel" id="fabPanel">
+  <div class="fab-panel-title">
+    <span>Quick Add Card</span>
+    <button class="btn-icon" id="fabClose" style="font-size:1rem;">✕</button>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:10px;">
+    <input type="text" id="fabTitle" placeholder="Card title (optional)…" maxlength="100" />
+    <textarea id="fabBody" placeholder="What's on your mind?" rows="4" style="resize:vertical;"></textarea>
+    <button class="btn btn-primary" id="fabSaveBtn" style="width:100%;">Create Card ✦</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     CARD EDITOR MODAL
+══════════════════════════════════════════════════════ -->
+<div class="modal-backdrop" id="cardModal" style="display:none;">
+  <div class="modal" style="max-width:780px;">
+    <div class="modal-header">
+      <div style="flex:1;">
+        <textarea class="card-title-input" id="modalTitle" placeholder="Card title…" rows="1" maxlength="100"></textarea>
+        <div class="card-meta" id="cardMeta"></div>
+      </div>
+      <button class="btn-icon" id="modalClose" style="font-size:1.1rem;flex-shrink:0;">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="card-toolbar" id="cardToolbar">
+        <button class="btn btn-ghost btn-sm" id="tbTable" title="Insert table">⊞ Table</button>
+        <button class="btn btn-ghost btn-sm" id="tbStar">⭐ Highlight</button>
+        <button class="btn btn-ghost btn-sm" id="tbPin">📌 Pin</button>
+        <button class="btn btn-ghost btn-sm" id="tbShare">📤 Share</button>
+        <button class="btn btn-ghost btn-sm" id="tbHistory">🕐 History</button>
+        <button class="btn btn-danger btn-sm" id="tbDelete">🗑 Delete</button>
+      </div>
+      <textarea class="card-body-input" id="modalBody" placeholder="Write anything here…&#10;&#10;Your notes, ideas, lists, or anything!"></textarea>
+    </div>
+    <div class="modal-footer">
+      <span id="autoSaveStatus" style="font-size:0.78rem;color:var(--text3);margin-right:auto;align-self:center;"></span>
+      <button class="btn btn-secondary" id="modalCancelBtn">Cancel</button>
+      <button class="btn btn-primary" id="modalSaveBtn">Save Card</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── View Modal (read-only) ─────────────────────────── -->
+<div class="modal-backdrop" id="viewModal" style="display:none;">
+  <div class="modal" style="max-width:700px;">
+    <div class="modal-header">
+      <div style="flex:1;">
+        <div id="viewTitle" style="font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:700;color:var(--text);"></div>
+        <div class="card-meta" id="viewMeta"></div>
+      </div>
+      <button class="btn-icon" id="viewClose" style="font-size:1.1rem;">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="viewBody" style="font-size:0.93rem;color:var(--text2);line-height:1.75;white-space:pre-wrap;"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" id="viewEditBtn">✏️ Edit</button>
+      <button class="btn btn-ghost" id="viewCloseBtn">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Table Insert Modal ─────────────────────────────── -->
+<div class="modal-backdrop" id="tableModal" style="display:none;">
+  <div class="modal" style="max-width:360px;">
+    <div class="modal-header"><h3 style="font-family:'Syne',sans-serif;">Insert Table</h3><button class="btn-icon" id="tableModalClose">✕</button></div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:14px;">
+      <div class="input-group"><label>Rows</label><input type="number" id="tableRows" value="3" min="1" max="20" /></div>
+      <div class="input-group"><label>Columns</label><input type="number" id="tableCols" value="3" min="1" max="10" /></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" id="tableModalCancel">Cancel</button>
+      <button class="btn btn-primary" id="tableModalInsert">Insert</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Confirm Delete Modal ───────────────────────────── -->
+<div class="modal-backdrop" id="confirmModal" style="display:none;">
+  <div class="modal confirm-modal" style="max-width:400px;">
+    <div class="modal-body" style="text-align:center;padding:32px 24px;">
+      <div class="confirm-icon">🗑</div>
+      <div class="confirm-title">Delete this card?</div>
+      <div class="confirm-desc">This action is permanent and cannot be undone. The card and all its history will be gone forever.</div>
+    </div>
+    <div class="modal-footer" style="justify-content:center;gap:12px;">
+      <button class="btn btn-secondary" id="confirmCancel">Cancel</button>
+      <button class="btn btn-danger" id="confirmDelete">Yes, Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Share Modal ────────────────────────────────────── -->
+<div class="modal-backdrop" id="shareModal" style="display:none;">
+  <div class="modal" style="max-width:500px;">
+    <div class="modal-header">
+      <div>
+        <h3 style="font-family:'Syne',sans-serif;margin-bottom:4px;">Share Card</h3>
+        <div style="font-size:0.83rem;color:var(--text2);">Choose how you'd like to share this card</div>
+      </div>
+      <button class="btn-icon" id="shareClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="share-grid">
+        <div class="share-item" id="shareWhatsApp"><span class="share-icon">💬</span>WhatsApp</div>
+        <div class="share-item" id="shareTelegram"><span class="share-icon">✈️</span>Telegram</div>
+        <div class="share-item" id="shareEmail"><span class="share-icon">📧</span>Email</div>
+        <div class="share-item" id="shareTwitter"><span class="share-icon">🐦</span>Twitter/X</div>
+        <div class="share-item" id="shareInsta"><span class="share-icon">📸</span>Instagram</div>
+        <div class="share-item" id="shareCopy"><span class="share-icon">📋</span>Copy Text</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── History Modal ─────────────────────────────────── -->
+<div class="modal-backdrop" id="historyModal" style="display:none;">
+  <div class="modal" style="max-width:600px;">
+    <div class="modal-header">
+      <div>
+        <h3 style="font-family:'Syne',sans-serif;margin-bottom:4px;">Card History</h3>
+        <div id="historyLatest" style="font-size:0.82rem;color:var(--text3);"></div>
+      </div>
+      <button class="btn-icon" id="historyClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="history-filters">
+        <div class="input-group" style="flex:1;min-width:140px;gap:4px;">
+          <label style="font-size:0.78rem;">From date</label>
+          <input type="date" id="histFrom" />
+        </div>
+        <div class="input-group" style="flex:1;min-width:140px;gap:4px;">
+          <label style="font-size:0.78rem;">To date</label>
+          <input type="date" id="histTo" />
+        </div>
+        <div style="display:flex;align-items:flex-end;">
+          <button class="btn btn-secondary btn-sm" id="histFilter">Filter</button>
+        </div>
+      </div>
+      <div class="history-list" id="historyList"></div>
+    </div>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+// ════════════════════════════════════════════════════════
+//  HOME PAGE LOGIC
+// ════════════════════════════════════════════════════════
+
+requireAuth();
+
+// ── State ─────────────────────────────────────────────
+let cards = [];
+let currentCardId = null;
+let currentTab = "all";
+let deleteTargetId = null;
+let shareTargetId = null;
+let autoSaveTimer = null;
+let isDirty = false;
+
+const user = getUser();
+if (user) {
+  document.getElementById("avatarBtn").textContent = initials(user.full_name || user.username || "?");
+  document.title = `DONE — ${user.username || "My Cards"}`;
+}
+
+// ── Logout ────────────────────────────────────────────
+document.getElementById("logoutBtn").addEventListener("click", () => logout());
+
+// ── Tabs ──────────────────────────────────────────────
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentTab = btn.dataset.tab;
+    const labels = { all: "All Cards", pinned: "Pinned", starred: "Highlights" };
+    document.getElementById("tabLabel").textContent = labels[currentTab];
+    renderCards();
+  });
+});
+
+// ── Search ────────────────────────────────────────────
+let searchTimer;
+document.getElementById("searchInput").addEventListener("input", (e) => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => fetchCards(e.target.value.trim()), 350);
+});
+
+// ── Fetch Cards ───────────────────────────────────────
+async function fetchCards(q = "") {
+  const path = q ? `/cards?q=${encodeURIComponent(q)}` : "/cards";
+  const { ok, data } = await api.get(path);
+  if (!ok) { showToast("Could not load cards", "error"); return; }
+  cards = data.cards || [];
+  renderCards();
+}
+
+// ── Render ────────────────────────────────────────────
+function renderCards() {
+  const grid = document.getElementById("cardsGrid");
+  const empty = document.getElementById("emptyState");
+  let filtered = cards;
+
+  if (currentTab === "pinned")  filtered = cards.filter(c => c.is_pinned);
+  if (currentTab === "starred") filtered = cards.filter(c => c.is_starred);
+
+  document.getElementById("cardCount").textContent = filtered.length;
+  grid.innerHTML = "";
+
+  if (!filtered.length) { empty.style.display = "block"; return; }
+  empty.style.display = "none";
+
+  filtered.forEach(card => grid.appendChild(buildCardEl(card)));
+}
+
+function buildCardEl(card) {
+  const div = document.createElement("div");
+  div.className = "card";
+  div.dataset.id = card.id;
+  div.style.cursor = "pointer";
+
+  const preview = cardPreview(card.body);
+  const hasTitle = card.title && card.title.trim();
+
+  div.innerHTML = `
+    <div class="card-badges">
+      ${card.is_pinned  ? '<span class="badge badge-pin"  title="Pinned">📌</span>' : ""}
+      ${card.is_starred ? '<span class="badge badge-star" title="Highlighted">⭐</span>' : ""}
+    </div>
+    <button class="card-menu-btn" data-id="${card.id}" title="Options">⋯</button>
+    ${hasTitle ? `<div class="card-title">${escHtml(card.title)}</div>` : ""}
+    <div class="card-preview">${escHtml(hasTitle ? preview : (preview || "Empty card"))}</div>
+    <div class="card-footer">
+      <span title="${fmtDateTime(card.created_at)}">📅 ${fmtDate(card.created_at)}</span>
+      <span style="color:var(--text3);">${timeAgo(card.updated_at)}</span>
+    </div>
+  `;
+
+  // Click card → open editor
+  div.addEventListener("click", (e) => {
+    if (e.target.closest(".card-menu-btn")) return;
+    openCardEditor(card.id);
+  });
+  div.style.cursor = "pointer";
+
+  // Three-dot menu
+  div.querySelector(".card-menu-btn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    showContextMenu(e, buildCardMenuItems(card));
+  });
+
+  return div;
+}
+
+function buildCardMenuItems(card) {
+  return [
+    { icon: "👁", label: "View",    action: () => openCardView(card.id) },
+    { icon: "✏️",  label: "Edit",    action: () => openCardEditor(card.id) },
+    "divider",
+    { icon: card.is_starred ? "✨" : "⭐",
+      label: card.is_starred ? "Remove Highlight" : "Highlight",
+      action: () => toggleStar(card.id) },
+    { icon: card.is_pinned ? "🔓" : "📌",
+      label: card.is_pinned ? "Unpin" : "Pin",
+      action: () => togglePin(card.id) },
+    "divider",
+    { icon: "📤", label: "Share",   action: () => openShare(card.id) },
+    { icon: "🕐", label: "History", action: () => openHistory(card.id) },
+    "divider",
+    { icon: "🗑", label: "Delete",  action: () => confirmDelete(card.id), danger: true },
+  ];
+}
+
+function escHtml(str) {
+  if (!str) return "";
+  return str.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+// ── Card Editor ───────────────────────────────────────
+async function openCardEditor(id) {
+  currentCardId = id;
+  isDirty = false;
+  const { ok, data } = await api.get(`/cards/${id}`);
+  if (!ok) { showToast("Could not load card", "error"); return; }
+  const card = data.card;
+
+  document.getElementById("modalTitle").value = card.title || "";
+  document.getElementById("modalBody").value  = card.body  || "";
+
+  const meta = document.getElementById("cardMeta");
+  meta.innerHTML = `
+    <span>📅 Created: ${fmtDateTime(card.created_at)}</span>
+    <span>✏️ Updated: ${fmtDateTime(card.updated_at)}</span>
+  `;
+
+  // Toolbar star/pin labels
+  const tbStar = document.getElementById("tbStar");
+  const tbPin  = document.getElementById("tbPin");
+  tbStar.textContent = card.is_starred ? "✨ Unhighlight" : "⭐ Highlight";
+  tbPin.textContent  = card.is_pinned  ? "🔓 Unpin"      : "📌 Pin";
+  tbStar.onclick = () => toggleStar(id);
+  tbPin.onclick  = () => togglePin(id);
+
+  document.getElementById("tbShare").onclick   = () => openShare(id);
+  document.getElementById("tbHistory").onclick = () => openHistory(id);
+  document.getElementById("tbDelete").onclick  = () => confirmDelete(id);
+
+  document.getElementById("autoSaveStatus").textContent = "";
+  document.getElementById("cardModal").style.display = "flex";
+
+  // Auto-save on body change
+  document.getElementById("modalTitle").addEventListener("input", markDirty);
+  document.getElementById("modalBody").addEventListener("input", markDirty);
+}
+
+function markDirty() {
+  isDirty = true;
+  clearTimeout(autoSaveTimer);
+  document.getElementById("autoSaveStatus").textContent = "Unsaved changes…";
+  autoSaveTimer = setTimeout(() => doSaveCard(true), 3000);
+}
+
+async function doSaveCard(isAuto = false) {
+  if (!currentCardId) return;
+  const title = document.getElementById("modalTitle").value.trim() || null;
+  const body  = document.getElementById("modalBody").value.trim()  || null;
+  const { ok } = await api.put(`/cards/${currentCardId}`, { title, body });
+  if (ok) {
+    isDirty = false;
+    document.getElementById("autoSaveStatus").textContent = isAuto ? "Auto-saved ✓" : "";
+    await fetchCards(document.getElementById("searchInput").value.trim());
+  }
+}
+
+document.getElementById("modalSaveBtn").addEventListener("click", async () => {
+  clearTimeout(autoSaveTimer);
+  await doSaveCard(false);
+  closeCardModal();
+  showToast("Card saved ✓", "success");
+});
+
+function closeCardModal() {
+  if (isDirty) doSaveCard(true);
+  document.getElementById("cardModal").style.display = "none";
+  currentCardId = null;
+  clearTimeout(autoSaveTimer);
+  document.getElementById("modalTitle").removeEventListener("input", markDirty);
+  document.getElementById("modalBody").removeEventListener("input", markDirty);
+}
+
+document.getElementById("modalClose").addEventListener("click", closeCardModal);
+document.getElementById("modalCancelBtn").addEventListener("click", closeCardModal);
+
+// ── View Modal ────────────────────────────────────────
+async function openCardView(id) {
+  const { ok, data } = await api.get(`/cards/${id}`);
+  if (!ok) return;
+  const card = data.card;
+
+  document.getElementById("viewTitle").textContent = card.title || "(No title)";
+  document.getElementById("viewBody").textContent  = card.body  || "(Empty)";
+  document.getElementById("viewMeta").innerHTML = `
+    <span>📅 Created: ${fmtDateTime(card.created_at)}</span>
+    <span>✏️ Updated: ${fmtDateTime(card.updated_at)}</span>
+  `;
+  document.getElementById("viewEditBtn").onclick = () => {
+    document.getElementById("viewModal").style.display = "none";
+    openCardEditor(id);
+  };
+  document.getElementById("viewModal").style.display = "flex";
+}
+
+document.getElementById("viewClose").addEventListener("click",     () => document.getElementById("viewModal").style.display = "none");
+document.getElementById("viewCloseBtn").addEventListener("click",  () => document.getElementById("viewModal").style.display = "none");
+
+// ── Table Insert ──────────────────────────────────────
+document.getElementById("tbTable").addEventListener("click", () => {
+  document.getElementById("tableModal").style.display = "flex";
+});
+document.getElementById("tableModalClose").addEventListener("click",  () => document.getElementById("tableModal").style.display = "none");
+document.getElementById("tableModalCancel").addEventListener("click", () => document.getElementById("tableModal").style.display = "none");
+
+document.getElementById("tableModalInsert").addEventListener("click", () => {
+  const rows = parseInt(document.getElementById("tableRows").value) || 3;
+  const cols = parseInt(document.getElementById("tableCols").value) || 3;
+
+  let table = "\n";
+  // header row
+  table += "| " + Array.from({length: cols}, (_, i) => `Col ${i+1}`).join(" | ") + " |\n";
+  table += "| " + Array.from({length: cols}, () => "---").join(" | ") + " |\n";
+  for (let r = 0; r < rows; r++) {
+    table += "| " + Array.from({length: cols}, () => "   ").join(" | ") + " |\n";
+  }
+  table += "\n";
+
+  const ta = document.getElementById("modalBody");
+  const pos = ta.selectionStart;
+  ta.value = ta.value.slice(0, pos) + table + ta.value.slice(pos);
+  markDirty();
+  document.getElementById("tableModal").style.display = "none";
+});
+
+// ── Star / Pin toggles ────────────────────────────────
+async function toggleStar(id) {
+  const { ok } = await api.patch(`/cards/${id}/star`);
+  if (ok) { await fetchCards(); showToast("Highlight updated ⭐"); }
+}
+async function togglePin(id) {
+  const { ok } = await api.patch(`/cards/${id}/pin`);
+  if (ok) { await fetchCards(); showToast("Pin updated 📌"); }
+}
+
+// ── Delete ────────────────────────────────────────────
+function confirmDelete(id) {
+  deleteTargetId = id;
+  document.getElementById("cardModal").style.display   = "none";
+  document.getElementById("confirmModal").style.display = "flex";
+}
+document.getElementById("confirmCancel").addEventListener("click", () => {
+  document.getElementById("confirmModal").style.display = "none";
+  deleteTargetId = null;
+});
+document.getElementById("confirmDelete").addEventListener("click", async () => {
+  if (!deleteTargetId) return;
+  const { ok } = await api.delete(`/cards/${deleteTargetId}`);
+  document.getElementById("confirmModal").style.display = "none";
+  deleteTargetId = null;
+  if (ok) { showToast("Card deleted 🗑", "info"); await fetchCards(); }
+  else     showToast("Delete failed", "error");
+});
+
+// ── Share ─────────────────────────────────────────────
+function openShare(id) {
+  shareTargetId = id;
+  document.getElementById("shareModal").style.display = "flex";
+}
+document.getElementById("shareClose").addEventListener("click", () => document.getElementById("shareModal").style.display = "none");
+
+function getShareText() {
+  const card = cards.find(c => c.id === shareTargetId);
+  if (!card) return "";
+  const title = card.title || "(No title)";
+  const body  = card.body  || "";
+  return `*${title}*\n\n${body}\n\n— Shared from DONE app`;
+}
+
+document.getElementById("shareWhatsApp").addEventListener("click", () => {
+  const text = encodeURIComponent(getShareText());
+  window.open(`https://wa.me/?text=${text}`, "_blank");
+});
+document.getElementById("shareTelegram").addEventListener("click", () => {
+  const text = encodeURIComponent(getShareText());
+  window.open(`https://t.me/share/url?url=https://done.app&text=${text}`, "_blank");
+});
+document.getElementById("shareEmail").addEventListener("click", () => {
+  const card = cards.find(c => c.id === shareTargetId) || {};
+  const subject = encodeURIComponent(card.title || "Check out this card");
+  const body    = encodeURIComponent(getShareText());
+  window.open(`mailto:?subject=${subject}&body=${body}`, "_blank");
+});
+document.getElementById("shareTwitter").addEventListener("click", () => {
+  const card = cards.find(c => c.id === shareTargetId) || {};
+  const text = encodeURIComponent((card.title || "My card") + " — Shared from DONE");
+  window.open(`https://twitter.com/intent/tweet?text=${text}`, "_blank");
+});
+document.getElementById("shareInsta").addEventListener("click", () => {
+  // Instagram doesn't support direct share via URL for desktop; copy text as fallback
+  navigator.clipboard.writeText(getShareText()).then(() => {
+    showToast("Text copied! Paste it in Instagram 📸", "info");
+  });
+  document.getElementById("shareModal").style.display = "none";
+});
+document.getElementById("shareCopy").addEventListener("click", () => {
+  navigator.clipboard.writeText(getShareText()).then(() => {
+    showToast("Card text copied to clipboard 📋", "success");
+    document.getElementById("shareModal").style.display = "none";
+  });
+});
+
+// ── History ───────────────────────────────────────────
+let historyCardId = null;
+
+async function openHistory(id) {
+  historyCardId = id;
+  document.getElementById("histFrom").value = "";
+  document.getElementById("histTo").value   = "";
+  document.getElementById("historyModal").style.display = "flex";
+  await loadHistory(id);
+}
+
+async function loadHistory(id, from, to) {
+  let path = `/cards/${id}/history`;
+  const params = [];
+  if (from) params.push(`from=${encodeURIComponent(from)}`);
+  if (to)   params.push(`to=${encodeURIComponent(to + "T23:59:59Z")}`);
+  if (params.length) path += "?" + params.join("&");
+
+  const { ok, data } = await api.get(path);
+  if (!ok) { showToast("Could not load history", "error"); return; }
+
+  const list = document.getElementById("historyList");
+  const items = data.history || [];
+
+  if (items.length) {
+    document.getElementById("historyLatest").textContent = `Latest activity: ${fmtDateTime(items[0].changed_at)}`;
+  }
+
+  const actionEmoji = {
+    created:    "✨",
+    updated:    "✏️",
+    starred:    "⭐",
+    unstarred:  "☆",
+    pinned:     "📌",
+    unpinned:   "🔓",
+  };
+
+  list.innerHTML = items.length ? "" : `<div class="empty-state" style="padding:24px;"><p>No history found for the selected range.</p></div>`;
+
+  items.forEach(h => {
+    const row = document.createElement("div");
+    row.className = "history-item";
+    row.innerHTML = `
+      <div class="h-action">${actionEmoji[h.action] || "·"} ${h.action}</div>
+      <div class="h-time">${fmtDateTime(h.changed_at)}</div>
+      ${h.title_snap ? `<div class="h-title">${escHtml(h.title_snap)}</div>` : ""}
+      ${h.body_snap  ? `<div class="h-snap">${escHtml(h.body_snap)}</div>`   : ""}
+    `;
+    list.appendChild(row);
+  });
+}
+
+document.getElementById("histFilter").addEventListener("click", () => {
+  const from = document.getElementById("histFrom").value;
+  const to   = document.getElementById("histTo").value;
+  if (historyCardId) loadHistory(historyCardId, from, to);
+});
+document.getElementById("historyClose").addEventListener("click", () => document.getElementById("historyModal").style.display = "none");
+
+// ── FAB ───────────────────────────────────────────────
+const fabPanel = document.getElementById("fabPanel");
+const fabBtn   = document.getElementById("fabBtn");
+
+fabBtn.addEventListener("click", () => {
+  const isOpen = fabPanel.classList.contains("open");
+  fabPanel.classList.toggle("open");
+  fabBtn.textContent = isOpen ? "+" : "✕";
+  if (!isOpen) document.getElementById("fabTitle").focus();
+});
+
+document.getElementById("fabClose").addEventListener("click", () => {
+  fabPanel.classList.remove("open");
+  fabBtn.textContent = "+";
+});
+
+document.getElementById("fabSaveBtn").addEventListener("click", async () => {
+  const title = document.getElementById("fabTitle").value.trim() || null;
+  const body  = document.getElementById("fabBody").value.trim()  || null;
+  if (!title && !body) { showToast("Card is empty!", "error"); return; }
+
+  const btn = document.getElementById("fabSaveBtn");
+  btn.disabled = true; btn.innerHTML = '<span class="loader"></span>';
+
+  const { ok, data } = await api.post("/cards", { title, body });
+  btn.disabled = false; btn.innerHTML = "Create Card ✦";
+
+  if (!ok) { showToast("Could not create card", "error"); return; }
+
+  document.getElementById("fabTitle").value = "";
+  document.getElementById("fabBody").value  = "";
+  fabPanel.classList.remove("open");
+  fabBtn.textContent = "+";
+  showToast("Card created! ✦", "success");
+  await fetchCards();
+});
+
+// ── Close modals on backdrop click ───────────────────
+["cardModal","viewModal","confirmModal","shareModal","historyModal","tableModal"].forEach(id => {
+  document.getElementById(id).addEventListener("click", (e) => {
+    if (e.target === document.getElementById(id)) {
+      if (id === "cardModal" && isDirty) doSaveCard(true);
+      document.getElementById(id).style.display = "none";
+    }
+  });
+});
+
+// Escape key
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    ["cardModal","viewModal","confirmModal","shareModal","historyModal","tableModal"].forEach(id => {
+      const m = document.getElementById(id);
+      if (m.style.display !== "none") {
+        if (id === "cardModal" && isDirty) doSaveCard(true);
+        m.style.display = "none";
+      }
+    });
+  }
+});
+
+// ── Init ──────────────────────────────────────────────
+fetchCards();
+</script>
+</body>
+</html>

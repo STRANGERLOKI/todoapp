@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DONE — Login</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .brand-mark {
+      text-align: center; margin-bottom: 32px;
+    }
+    .brand-mark .logo-big {
+      font-family: 'Syne', sans-serif;
+      font-size: 2.8rem; font-weight: 800;
+      background: linear-gradient(135deg, var(--purple-light) 0%, var(--orange-light) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      line-height: 1;
+    }
+    .brand-mark .tagline {
+      font-size: 0.85rem; color: var(--text3); margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="auth-page">
+    <div class="auth-card">
+      <div class="brand-mark">
+        <div class="logo-big">DONE</div>
+        <div class="tagline">Your personal to-do card manager</div>
+      </div>
+
+      <h1 style="font-size:1.4rem; margin-bottom:4px;">Welcome back</h1>
+      <p class="subtitle">Sign in to your workspace</p>
+
+      <form id="loginForm" novalidate>
+        <div class="input-group">
+          <label for="username">Username</label>
+          <input type="text" id="username" placeholder="your_username" autocomplete="username" />
+          <div class="error-msg" id="err-username"></div>
+        </div>
+
+        <div class="input-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" placeholder="••••••••" autocomplete="current-password" />
+          <div class="error-msg" id="err-password"></div>
+        </div>
+
+        <div class="error-msg" id="err-global" style="font-size:0.87rem; padding: 4px 0;"></div>
+
+        <button type="submit" class="btn btn-primary btn-lg" id="loginBtn" style="width:100%; margin-top:4px;">
+          Sign In
+        </button>
+      </form>
+
+      <div class="auth-link" style="margin-top: 20px;">
+        Don't have an account? <a id="goRegister">Create one →</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastArea"></div>
+
+  <script src="js/api.js"></script>
+  <script>
+    // Redirect if already logged in
+    if (localStorage.getItem("token")) window.location.href = "pages/home.html";
+
+    document.getElementById("goRegister").addEventListener("click", () => {
+      window.location.href = "pages/register.html";
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value;
+      const btn = document.getElementById("loginBtn");
+
+      // Clear errors
+      ["username","password","global"].forEach(k => document.getElementById(`err-${k}`).textContent = "");
+
+      if (!username) { document.getElementById("err-username").textContent = "Username is required."; return; }
+      if (!password) { document.getElementById("err-password").textContent = "Password is required."; return; }
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="loader"></span> Signing in…';
+
+      const { ok, data } = await api.post("/auth/login", { username, password });
+      btn.disabled = false;
+      btn.innerHTML = "Sign In";
+
+      if (!ok) {
+        document.getElementById("err-global").textContent = data.error || "Login failed.";
+        return;
+      }
+
+      saveAuth(data.token, { username: data.username, full_name: data.full_name, user_id: data.user_id });
+      showToast("Welcome back, " + data.username + "! 🎉", "success");
+      setTimeout(() => window.location.href = "pages/home.html", 600);
+    });
+  </script>
+</body>
+</html>
