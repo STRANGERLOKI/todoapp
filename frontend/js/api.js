@@ -2,7 +2,7 @@
    api.js — HTTP client + shared utilities
 ═══════════════════════════════════════════════════════ */
 
-const API = "http://localhost:5000/api";
+const API = "/api";
 
 // ── HTTP Helpers ──────────────────────────────────────
 
